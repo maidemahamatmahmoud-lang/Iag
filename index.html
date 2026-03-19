@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapMe v2</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     PANNEAU NOTIFICATIONS (toasts)
+══════════════════════════════════════════ -->
+<div id="notif-panel"></div>
+
+<!-- ══════════════════════════════════════════
+     APPLICATION PRINCIPALE
+══════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-logo">
+      <span class="yellow">Snap</span><span class="white">Me</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-add-friends" onclick="openAddFriends()">+ Amis</button>
+      <button class="btn-settings" onclick="triggerTestNotif()">
+        ⚙️
+        <div class="header-notif-dot" id="notif-dot"></div>
+      </button>
+    </div>
+  </header>
+
+  <!-- Barre de statut -->
+  <div class="status-bar" id="status-bar">
+    <button class="status-chip online active-status" onclick="setStatus('online',this)">
+      <div class="status-dot online"></div> En ligne
+    </button>
+    <button class="status-chip busy"   onclick="setStatus('busy',this)">
+      <div class="status-dot busy"></div> Occupé
+    </button>
+    <button class="status-chip away"   onclick="setStatus('away',this)">
+      <div class="status-dot away"></div> Absent
+    </button>
+    <button class="status-chip ghost"  onclick="setStatus('ghost',this)">
+      <div class="status-dot ghost"></div> Invisible
+    </button>
+  </div>
+
+  <!-- Contenu principal -->
+  <main class="main-content" id="main-content">
+
+    <!-- Stories -->
+    <section class="stories-section">
+      <div class="section-label">STORIES</div>
+      <div class="stories-row" id="stories-row">
+        <div class="story-item" onclick="openCamera()">
+          <div class="avatar-wrap">
+            <div class="avatar" style="width:60px;height:60px;font-size:30px;
+              background:radial-gradient(circle at 30% 30%,#9b5de588,#9b5de533);
+              border:2.5px solid #9b5de5;box-shadow:0 0 12px #9b5de566;">😎</div>
+            <div class="my-story-plus">+</div>
+          </div>
+          <span>Ma story</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Messages / Groupes -->
+    <section class="messages-section" id="tab-chat">
+      <!-- Onglets Amis / Groupes -->
+      <div class="conv-tabs">
+        <button class="conv-tab active" id="tab-friends" onclick="switchConvTab('friends')">💬 Amis</button>
+        <button class="conv-tab"        id="tab-groups"  onclick="switchConvTab('groups')">👥 Groupes</button>
+      </div>
+      <div id="friends-list"></div>
+      <div id="groups-list"  style="display:none"></div>
+    </section>
+
+    <!-- Profil -->
+    <section id="profile-view"></section>
+
+  </main>
+
+  <!-- Bouton caméra flottant -->
+  <button class="camera-fab" onclick="openCamera()">📷</button>
+
+  <!-- Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-chat" onclick="switchTab('chat')">
+      <span class="nav-icon">💬</span>
+      <span class="nav-label">Messages</span>
+      <span class="nav-badge" id="nav-badge-chat" style="display:none">3</span>
+    </button>
+    <button class="nav-btn" id="nav-discover" onclick="switchTab('discover')">
+      <span class="nav-icon">🔍</span>
+      <span class="nav-label">Découvrir</span>
+    </button>
+    <div class="nav-spacer"></div>
+    <button class="nav-btn" id="nav-story" onclick="switchTab('story')">
+      <span class="nav-icon">✨</span>
+      <span class="nav-label">Stories</span>
+    </button>
+    <button class="nav-btn" id="nav-profile" onclick="switchTab('profile')">
+      <span class="nav-icon">👤</span>
+      <span class="nav-label">Profil</span>
+    </button>
+  </nav>
+
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     VUE CAMÉRA
+══════════════════════════════════════════ -->
+<div id="camera-view">
+  <div class="camera-viewfinder" id="camera-viewfinder">
+    <div class="camera-scene"><div class="camera-scene-icon">📷</div></div>
+    <div class="camera-grid">
+      <div class="camera-grid-v" style="left:33%"></div>
+      <div class="camera-grid-v" style="left:66%"></div>
+      <div class="camera-grid-h" style="top:33%"></div>
+      <div class="camera-grid-h" style="top:66%"></div>
+    </div>
+    <div class="camera-top-ui">
+      <button class="camera-icon-btn camera-close-btn" onclick="closeCamera()">✕</button>
+      <div class="camera-top-actions">
+        <button class="camera-icon-btn camera-action-btn">⚡</button>
+        <button class="camera-icon-btn camera-action-btn">🎵</button>
+        <button class="camera-icon-btn camera-action-btn">✏️</button>
+      </div>
+    </div>
+    <!-- Sélecteur durée disparition -->
+    <div class="camera-timer-strip">
+      <span style="font-size:11px;color:#fff;font-weight:700;margin-right:4px">⏱</span>
+      <button class="timer-chip selected" onclick="selectTimer(this,'no-limit')">∞</button>
+      <button class="timer-chip" onclick="selectTimer(this,'3s')">3s</button>
+      <button class="timer-chip" onclick="selectTimer(this,'5s')">5s</button>
+      <button class="timer-chip" onclick="selectTimer(this,'10s')">10s</button>
+      <button class="timer-chip" onclick="selectTimer(this,'30s')">30s</button>
+    </div>
+    <div class="camera-stickers">
+      <button class="sticker-btn">🌟</button><button class="sticker-btn">🔥</button>
+      <button class="sticker-btn">💫</button><button class="sticker-btn">✨</button>
+      <button class="sticker-btn">🌈</button><button class="sticker-btn">💎</button>
+    </div>
+    <div class="camera-flash" id="camera-flash"></div>
+  </div>
+  <div class="camera-filters">
+    <button class="filter-btn active" onclick="setFilter(this,'')">Naturel</button>
+    <button class="filter-btn" onclick="setFilter(this,'sepia(1)')">Vintage</button>
+    <button class="filter-btn" onclick="setFilter(this,'hue-rotate(90deg)')">Verde</button>
+    <button class="filter-btn" onclick="setFilter(this,'saturate(3)')">Vivid</button>
+    <button class="filter-btn" onclick="setFilter(this,'invert(0.2) hue-rotate(200deg)')">Night</button>
+  </div>
+  <div class="camera-controls">
+    <button class="camera-gallery-btn">🖼️</button>
+    <button class="shutter-btn" onclick="triggerShutter()"></button>
+    <button class="camera-flip-btn">🔄</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     VUE APPEL
+══════════════════════════════════════════ -->
+<div id="call-view">
+  <div class="call-caller">
+    <div id="call-avatar" style="width:80px;height:80px;font-size:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;"></div>
+    <div class="call-name"   id="call-name"></div>
+    <div class="call-status" id="call-status"></div>
+  </div>
+  <div class="call-self-preview" id="call-self-preview" style="display:none;">😊</div>
+  <div class="call-controls">
+    <div class="call-ctrl-wrap">
+      <button class="call-ctrl-btn normal" id="btn-mute" onclick="toggleMute()">🎤</button>
+      <span class="call-ctrl-label">Micro</span>
+    </div>
+    <div class="call-ctrl-wrap">
+      <button class="call-ctrl-btn end" onclick="endCall()">📵</button>
+      <span class="call-ctrl-label">Terminer</span>
+    </div>
+    <div class="call-ctrl-wrap">
+      <button class="call-ctrl-btn normal" id="btn-speaker" onclick="toggleSpeaker()">🔊</button>
+      <span class="call-ctrl-label">Son</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     VUE CHAT
+══════════════════════════════════════════ -->
+<div id="chat-view">
+  <div class="chat-header" id="chat-header">
+    <button class="chat-back-btn" onclick="closeChat()">←</button>
+    <div id="chat-avatar-slot"></div>
+    <div class="chat-friend-info">
+      <div class="chat-friend-name" id="chat-friend-name"></div>
+      <div class="chat-friend-sub"  id="chat-friend-sub"></div>
+      <div class="chat-friend-badges" id="chat-friend-badges"></div>
+    </div>
+    <button class="chat-call-btn" onclick="startCall('audio')">📞</button>
+    <button class="chat-call-btn" onclick="startCall('video')">📹</button>
+  </div>
+
+  <!-- Bandeau disparition auto -->
+  <div class="ephemeral-strip hidden" id="ephemeral-strip">
+    ⏳ <span id="ephemeral-label">Messages éphémères activés</span>
+  </div>
+
+  <div class="chat-messages" id="chat-messages"></div>
+
+  <div class="chat-input-area">
+    <button class="chat-cam-btn" onclick="openCamera()">📷</button>
+    <button class="chat-loc-btn" onclick="openLocationModal()">📍</button>
+    <div class="chat-input-box">
+      <input id="chat-input" placeholder="Envoyer un message…" onkeydown="handleChatKey(event)" />
+      <button class="chat-emoji-btn" onclick="toggleEmojiPicker()">😊</button>
+    </div>
+    <button class="chat-mic-btn" id="chat-mic-btn">🎤</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     VUE STORY
+══════════════════════════════════════════ -->
+<div id="story-view">
+  <div class="story-progress-bar">
+    <div class="story-progress-fill" id="story-progress"></div>
+  </div>
+  <div class="story-top">
+    <div id="story-avatar-slot"></div>
+    <div>
+      <div class="story-user-name" id="story-user-name"></div>
+      <div class="story-time"      id="story-time"></div>
+    </div>
+    <button class="story-close-btn" onclick="closeStory()">✕</button>
+  </div>
+  <div class="story-content">
+    <div>
+      <div class="story-emoji">🌟</div>
+      <div class="story-title">Moment partagé !</div>
+      <div class="story-location">N'Djamena, Tchad</div>
+    </div>
+  </div>
+  <div class="story-reply-area">
+    <input class="story-reply-input" id="story-reply-input" placeholder="" />
+    <button class="story-send-btn" id="story-send-btn">Envoyer</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     MODAL LOCALISATION
+══════════════════════════════════════════ -->
+<div id="location-modal" onclick="closeLocationModal(event)">
+  <div class="location-sheet">
+    <h3>📍 Partager ma position</h3>
+    <div class="fake-map">
+      <div class="map-pin">📍</div>
+      <div class="map-label">N'Djamena, Tchad — 12.1048° N, 15.0440° E</div>
+    </div>
+    <div class="location-options">
+      <button class="loc-opt-btn" onclick="sendLocation('current')">
+        <span class="loc-opt-icon">🎯</span>
+        <div class="loc-opt-info">
+          <div class="loc-opt-title">Position actuelle</div>
+          <div class="loc-opt-sub">N'Djamena, Tchad</div>
+        </div>
+      </button>
+      <button class="loc-opt-btn" onclick="sendLocation('live')">
+        <span class="loc-opt-icon">📡</span>
+        <div class="loc-opt-info">
+          <div class="loc-opt-title">Position en direct</div>
+          <div class="loc-opt-sub">Partage pendant 15 min</div>
+        </div>
+      </button>
+      <button class="loc-opt-btn" onclick="sendLocation('place')">
+        <span class="loc-opt-icon">🏠</span>
+        <div class="loc-opt-info">
+          <div class="loc-opt-title">Choisir un lieu</div>
+          <div class="loc-opt-sub">Lieu enregistré ou recherche</div>
+        </div>
+      </button>
+    </div>
+    <button class="loc-cancel" onclick="closeLocationModal()">Annuler</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     VUE AJOUTER DES AMIS
+══════════════════════════════════════════ -->
+<div id="add-friends-view">
+  <div class="add-friends-header">
+    <button class="chat-back-btn" onclick="closeAddFriends()">←</button>
+    <div class="add-friends-title">Ajouter des amis</div>
+  </div>
+  <div class="add-friends-content">
+    <div class="search-box">
+      <span style="font-size:18px">🔍</span>
+      <input id="friend-search" placeholder="Chercher par nom ou @pseudo…" oninput="filterSuggested()" />
+    </div>
+    <div class="section-title-accent">DEMANDES REÇUES</div>
+    <div id="pending-list"></div>
+    <div class="section-divider"></div>
+    <div class="section-title-muted">SUGGESTIONS POUR TOI</div>
+    <div id="suggested-list"></div>
+    <div class="qr-box">
+      <div class="qr-icon">📲</div>
+      <div class="qr-title">Mon code SnapMe</div>
+      <div class="qr-subtitle">Scanne pour m'ajouter instantanément</div>
+      <div class="qr-grid" id="qr-grid"></div>
+      <div class="qr-handle">@moi_snapme</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════ -->
+<script>
+/* ════════════════════════════════════════════
+   DONNÉES
+════════════════════════════════════════════ */
+const REACTIONS = ["❤️","😂","🔥","😮","👏","💯"];
+
+const FRIENDS = [
+  { id:1, name:"Aïcha K.",   avatar:"👩🏾", score:3420, streak:7,  status:"online", color:"#f72585" },
+  { id:2, name:"Moussa D.",  avatar:"👨🏿", score:2100, streak:3,  status:"busy",   color:"#00f5d4" },
+  { id:3, name:"Fatima A.",  avatar:"👩🏽", score:5870, streak:14, status:"away",   color:"#9b5de5" },
+  { id:4, name:"Ibrahim S.", avatar:"👨🏾", score:890,  streak:1,  status:"online", color:"#ff6d00" },
+  { id:5, name:"Mariam T.",  avatar:"👩🏿", score:4200, streak:21, status:"ghost",  color:"#FFFC00" },
+];
+
+const STATUS_LABEL = { online:"En ligne", busy:"Occupé·e", away:"Absent·e", ghost:"Invisible" };
+
+const GROUPS = [
+  { id:"g1", name:"La bande 🔥", emoji:"🏠", members:["👩🏾","👨🏿","👩🏽"], count:3, color:"#9b5de5", preview:"Moussa: on se retrouve à 18h?", unread:2, ephemeral:"5s" },
+  { id:"g2", name:"N'Dj Crew",  emoji:"🌍", members:["👨🏾","👩🏿","👩🏾","👨🏿"], count:4, color:"#00f5d4", preview:"Ibrahim a partagé une photo", unread:0, ephemeral:null },
+  { id:"g3", name:"Études Sup 📚", emoji:"🎓", members:["👩🏽","👩🏿","👨🏿"], count:5, color:"#f72585", preview:"Fatima: exam demain !!!", unread:5, ephemeral:"10s" },
+];
+
+const MESSAGES = {
+  1: [
+    { id:1, from:"them", text:"Salut ! Tu viens ce soir ? 🔥", time:"14:32", type:"text", reactions:{}, ephemeralSec:null },
+    { id:2, from:"me",   text:"Oui bien sûr !",                time:"14:33", type:"text", reactions:{"❤️":["them"]}, ephemeralSec:null },
+    { id:3, from:"them", text:"📸 Photo envoyée",              time:"14:35", type:"snap",  reactions:{}, seen:true, ephemeralSec:null },
+    { id:4, from:"me",   text:"Haha trop bien 😂",             time:"14:36", type:"text", reactions:{"😂":["them"],"🔥":["them"]}, ephemeralSec:null },
+  ],
+  2: [
+    { id:1, from:"them", text:"Ça va ?",       time:"13:00", type:"text", reactions:{}, ephemeralSec:null },
+    { id:2, from:"me",   text:"Oui et toi ?",  time:"13:01", type:"text", reactions:{}, ephemeralSec:null },
+  ],
+  g1: [
+    { id:1, from:"them", sender:"Moussa D.", senderEmoji:"👨🏿", senderColor:"#00f5d4", text:"On se retrouve à 18h ?", time:"16:00", type:"text", reactions:{}, ephemeralSec:5 },
+    { id:2, from:"me",   text:"Je serai là 👍",  time:"16:01", type:"text", reactions:{"❤️":["Aïcha"]}, ephemeralSec:5 },
+    { id:3, from:"them", sender:"Aïcha K.", senderEmoji:"👩🏾", senderColor:"#f72585", text:"Moi aussi 🎉",            time:"16:02", type:"text", reactions:{}, ephemeralSec:5 },
+  ],
+};
+
+const STORIES = [
+  { id:1, user:"Aïcha K.",   avatar:"👩🏾", color:"#f72585", seen:false, time:"2m"  },
+  { id:2, user:"Moussa D.",  avatar:"👨🏿", color:"#00f5d4", seen:false, time:"15m" },
+  { id:3, user:"Ibrahim S.", avatar:"👨🏾", color:"#ff6d00", seen:true,  time:"1h"  },
+  { id:4, user:"Mariam T.",  avatar:"👩🏿", color:"#FFFC00", seen:true,  time:"3h"  },
+];
+
+const PENDING   = [
+  { id:10, name:"Yasmine O.", avatar:"👩🏽", mutual:3 },
+  { id:11, name:"Kofi B.",    avatar:"👨🏿", mutual:1 },
+];
+const SUGGESTED = [
+  { id:20, name:"Sara M.",  avatar:"👩🏾", mutual:5 },
+  { id:21, name:"Hamza N.", avatar:"👨🏽", mutual:2 },
+  { id:22, name:"Nadia F.", avatar:"👩🏿", mutual:7 },
+];
+
+/* ════ ÉTAT ════ */
+let currentTab      = "chat";
+let currentConvTab  = "friends";
+let currentFriend   = null;   // { id, name, avatar, color, status, … } ou groupe
+let currentIsGroup  = false;
+let currentMessages = [];
+let msgIdCounter    = 100;
+let muted=false, speakerOff=false;
+let callTimer=null, callSeconds=0;
+let storyTimer=null, storyProgress=0;
+let addedPeople = new Set();
+let myStatus    = "online";
+let selectedTimer = "no-limit";   // durée éphémère caméra
+let openPickerMsgId = null;       // réaction picker ouvert
+let ephemeralTimers = {};         // msgId → countdown restant
+
+/* ════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════ */
+window.addEventListener("DOMContentLoaded", () => {
+  renderStories();
+  renderFriends();
+  renderGroups();
+  renderProfile();
+  renderPending();
+  renderSuggested();
+  generateQR();
+  scheduleNotifications();
+  document.getElementById("nav-badge-chat").style.display = "inline-block";
+});
+
+/* ════════════════════════════════════════════
+   HELPERS HTML
+════════════════════════════════════════════ */
+function avatarHTML(emoji, color, size=44, status="ghost", ring=false) {
+  const glow = ring ? `0 0 12px ${color}66` : "none";
+  const bdr  = ring ? `2.5px solid ${color}` : `2px solid ${color}44`;
+  const dotCls = `dot-${status}`;
+  return `
+    <div class="avatar-wrap">
+      <div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.5}px;
+        background:radial-gradient(circle at 30% 30%,${color}88,${color}33);
+        border:${bdr};box-shadow:${glow};">${emoji}</div>
+      <div class="avatar-online-dot ${dotCls}"></div>
+    </div>`;
+}
+
+function scoreBadge(score, size="md") {
+  return `<span class="score-badge ${size}">⚡ ${score.toLocaleString("fr")}</span>`;
+}
+function streakBadge(streak) {
+  return `<span class="streak-badge ${streak>=7?"hot":"cold"}">🔥 ${streak}j</span>`;
+}
+function statusBadge(status) {
+  const colors = { online:"#06d6a0", busy:"#ef233c", away:"#ff6d00", ghost:"#888" };
+  return `<span style="font-size:11px;color:${colors[status]};font-weight:700;">● ${STATUS_LABEL[status]}</span>`;
+}
+function ephemeralBadge(secs) {
+  if (!secs || secs==="no-limit") return "";
+  return `<span class="ephemeral-badge">⏳ ${secs}</span>`;
+}
+
+/* ════════════════════════════════════════════
+   STATUT
+════════════════════════════════════════════ */
+function setStatus(status, btn) {
+  myStatus = status;
+  document.querySelectorAll(".status-chip").forEach(c => {
+    c.classList.remove("active-status");
+  });
+  btn.classList.add("active-status");
+  pushNotif("👤","Statut mis à jour", STATUS_LABEL[status]);
+}
+
+/* ════════════════════════════════════════════
+   NOTIFICATIONS
+════════════════════════════════════════════ */
+const NOTIF_QUEUE = [
+  { icon:"👩🏾", title:"Aïcha K.", sub:"📸 T'as envoyé un snap !", delay:4000  },
+  { icon:"👥",  title:"La bande 🔥", sub:"Moussa: on se retrouve à 18h?", delay:9000  },
+  { icon:"❤️",  title:"Ibrahim S.", sub:"a réagi à ton message",           delay:15000 },
+  { icon:"📍",  title:"Mariam T.",  sub:"a partagé sa position",           delay:22000 },
+  { icon:"👨🏿",  title:"Moussa D.", sub:"t'a envoyé un message vocal 🎤",  delay:30000 },
+];
+
+function scheduleNotifications() {
+  NOTIF_QUEUE.forEach(n => {
+    setTimeout(() => pushNotif(n.icon, n.title, n.sub), n.delay);
+  });
+}
+
+function pushNotif(icon, title, sub) {
+  const panel = document.getElementById("notif-panel");
+  const toast = document.createElement("div");
+  toast.className = "notif-toast";
+  const now = new Date().toLocaleTimeString("fr",{hour:"2-digit",minute:"2-digit"});
+  toast.innerHTML = `
+    <div class="notif-icon">${icon}</div>
+    <div class="notif-body">
+      <div class="notif-title">${title}</div>
+      <div class="notif-sub">${sub}</div>
+    </div>
+    <div class="notif-time">${now}</div>`;
+  toast.onclick = () => dismissToast(toast);
+  panel.appendChild(toast);
+  // badge nav
+  const badge = document.getElementById("nav-badge-chat");
+  badge.style.display = "inline-block";
+  badge.textContent   = (parseInt(badge.textContent)||0)+1;
+  // auto dismiss
+  setTimeout(() => dismissToast(toast), 4500);
+}
+
+function triggerTestNotif() {
+  pushNotif("🔔","SnapMe","Cliquez pour tester les notifications !");
+}
+
+function dismissToast(toast) {
+  toast.classList.add("hide");
+  toast.addEventListener("animationend", () => toast.remove(), {once:true});
+}
+
+/* ════════════════════════════════════════════
+   STORIES
+════════════════════════════════════════════ */
+function renderStories() {
+  const row = document.getElementById("stories-row");
+  STORIES.forEach(s => {
+    const item = document.createElement("div");
+    item.className = `story-item ${s.seen?"":"unseen"}`;
+    item.onclick = () => openStory(s);
+    item.innerHTML = `
+      <div class="story-ring ${s.seen?"seen-ring":"unseen-ring"}" style="--ring-color:${s.color}">
+        <div class="story-ring-inner">
+          <div class="avatar" style="width:56px;height:56px;font-size:28px;
+            background:radial-gradient(circle at 30% 30%,${s.color}88,${s.color}33);
+            border:2px solid ${s.color}44;">${s.avatar}</div>
+        </div>
+      </div>
+      <span>${s.user.split(" ")[0]}</span>`;
+    row.appendChild(item);
+  });
+}
+
+/* ════════════════════════════════════════════
+   LISTE AMIS
+════════════════════════════════════════════ */
+function renderFriends() {
+  const list = document.getElementById("friends-list");
+  list.innerHTML = "";
+  FRIENDS.forEach(f => {
+    const unread = f.id <= 2;
+    const prev = MESSAGES[f.id] ? MESSAGES[f.id].slice(-1)[0].text : "...";
+    const card = document.createElement("div");
+    card.className = "friend-card";
+    card.onclick = () => openChat(f, false);
+    card.innerHTML = `
+      ${avatarHTML(f.avatar, f.color, 44, f.status)}
+      <div class="friend-info">
+        <div class="friend-name">${f.name}</div>
+        <div class="friend-preview">${prev}</div>
+      </div>
+      <div class="friend-badges">
+        ${scoreBadge(f.score,"sm")}
+        ${streakBadge(f.streak)}
+      </div>
+      ${unread ? `<div class="unread-dot" style="background:${f.color}"></div>` : ""}`;
+    list.appendChild(card);
+  });
+}
+
+/* ════════════════════════════════════════════
+   GROUPES
+════════════════════════════════════════════ */
+function renderGroups() {
+  const list = document.getElementById("groups-list");
+  list.innerHTML = "";
+  GROUPS.forEach(g => {
+    const card = document.createElement("div");
+    card.className = "friend-card";
+    card.onclick = () => openChat(g, true);
+    card.innerHTML = `
+      <div class="group-avatar" style="background:${g.color}22;border:1.5px solid ${g.color}55;">
+        ${g.emoji}
+        <div class="group-member-count">${g.count}</div>
+      </div>
+      <div class="friend-info">
+        <div class="friend-name">${g.name}</div>
+        <div class="friend-preview">${g.preview}</div>
+      </div>
+      <div class="friend-badges">
+        ${g.unread ? `<span class="nav-badge" style="position:static;border:none;">${g.unread}</span>` : ""}
+        ${g.ephemeral ? ephemeralBadge(g.ephemeral) : ""}
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+function switchConvTab(tab) {
+  currentConvTab = tab;
+  document.getElementById("friends-list").style.display = tab==="friends" ? "block" : "none";
+  document.getElementById("groups-list").style.display  = tab==="groups"  ? "block" : "none";
+  document.getElementById("tab-friends").classList.toggle("active", tab==="friends");
+  document.getElementById("tab-groups").classList.toggle("active",  tab==="groups");
+}
+
+/* ════════════════════════════════════════════
+   TABS PRINCIPAUX
+════════════════════════════════════════════ */
+function switchTab(tab) {
+  currentTab = tab;
+  ["chat","discover","story","profile"].forEach(t => {
+    document.getElementById(`nav-${t}`)?.classList.remove("active");
+  });
+  document.getElementById(`nav-${tab}`)?.classList.add("active");
+  document.getElementById("tab-chat").style.display     = tab==="chat"    ? "block" : "none";
+  document.getElementById("profile-view").style.display = tab==="profile" ? "flex"  : "none";
+  if (tab==="chat") {
+    document.getElementById("nav-badge-chat").style.display = "none";
+  }
+}
+
+/* ════════════════════════════════════════════
+   PROFIL
+════════════════════════════════════════════ */
+function renderProfile() {
+  const pv = document.getElementById("profile-view");
+  const sorted = [...FRIENDS].sort((a,b) => b.score-a.score);
+  const rankColors = ["rank-1","rank-2","rank-3"];
+  const lbRows = sorted.map((f,i) => `
+    <div class="leaderboard-row">
+      <div class="rank-num ${i<3?rankColors[i]:"rank-other"}">#${i+1}</div>
+      ${avatarHTML(f.avatar,f.color,36,f.status)}
+      <div class="lb-friend-info">
+        <div class="lb-friend-name">${f.name}</div>
+        ${streakBadge(f.streak)}
+      </div>
+      ${scoreBadge(f.score,"sm")}
+    </div>`).join("");
+
+  pv.innerHTML = `
+    <div class="profile-card">
+      ${avatarHTML("😎","#9b5de5",80,myStatus,true)}
+      <div class="profile-name">Moi</div>
+      <div class="profile-handle">@mon_pseudo</div>
+      <div class="profile-badges">
+        ${scoreBadge(12480,"lg")}
+        ${streakBadge(14)}
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-value" style="color:#00f5d4">${FRIENDS.length}</div><div class="stat-label">Amis</div></div>
+      <div class="stat-card"><div class="stat-icon">📸</div><div class="stat-value" style="color:#f72585">342</div><div class="stat-label">Snaps envoyés</div></div>
+      <div class="stat-card"><div class="stat-icon">🔥</div><div class="stat-value" style="color:#ff6d00">21j</div><div class="stat-label">Meilleur streak</div></div>
+      <div class="stat-card"><div class="stat-icon">🏆</div><div class="stat-value" style="color:#FFFC00">#3</div><div class="stat-label">Rang</div></div>
+    </div>
+    <div class="leaderboard">
+      <div class="leaderboard-title">🏆 Classement amis</div>
+      ${lbRows}
+    </div>`;
+}
+
+/* ════════════════════════════════════════════
+   CAMÉRA
+════════════════════════════════════════════ */
+function openCamera()  { document.getElementById("camera-view").classList.add("open"); }
+function closeCamera() { document.getElementById("camera-view").classList.remove("open"); }
+
+function setFilter(btn, filter) {
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("camera-viewfinder").style.filter = filter;
+}
+
+function selectTimer(btn, val) {
+  document.querySelectorAll(".timer-chip").forEach(c => c.classList.remove("selected"));
+  btn.classList.add("selected");
+  selectedTimer = val;
+}
+
+function triggerShutter() {
+  const flash = document.getElementById("camera-flash");
+  flash.classList.remove("flashing");
+  void flash.offsetWidth;
+  flash.classList.add("flashing");
+  flash.addEventListener("animationend", () => flash.classList.remove("flashing"), {once:true});
+  if (selectedTimer !== "no-limit") {
+    pushNotif("📸","Snap envoyé",`Disparaît dans ${selectedTimer} ⏳`);
+  } else {
+    pushNotif("📸","Snap envoyé","Photo partagée !");
+  }
+}
+
+/* ════════════════════════════════════════════
+   CHAT
+════════════════════════════════════════════ */
+function openChat(entity, isGroup) {
+  currentFriend   = entity;
+  currentIsGroup  = isGroup;
+  currentMessages = JSON.parse(JSON.stringify(MESSAGES[entity.id] || []));
+
+  // header
+  const header = document.getElementById("chat-header");
+  header.style.background = `linear-gradient(180deg,${entity.color}22,transparent)`;
+
+  if (isGroup) {
+    document.getElementById("chat-avatar-slot").innerHTML = `
+      <div class="group-avatar" style="background:${entity.color}22;border:1.5px solid ${entity.color}55;font-size:22px;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;">
+        ${entity.emoji}
+        <div class="group-member-count">${entity.count}</div>
+      </div>`;
+    document.getElementById("chat-friend-name").textContent = entity.name;
+    document.getElementById("chat-friend-sub").textContent  = `${entity.count} membres`;
+    document.getElementById("chat-friend-badges").innerHTML =
+      entity.ephemeral ? ephemeralBadge(entity.ephemeral) : "";
+    // bandeau éphémère
+    const strip = document.getElementById("ephemeral-strip");
+    if (entity.ephemeral) {
+      strip.classList.remove("hidden");
+      document.getElementById("ephemeral-label").textContent =
+        `Messages éphémères — disparaissent après ${entity.ephemeral}`;
+    } else {
+      strip.classList.add("hidden");
+    }
+  } else {
+    document.getElementById("chat-avatar-slot").innerHTML =
+      avatarHTML(entity.avatar, entity.color, 44, entity.status, true);
+    document.getElementById("chat-friend-name").textContent = entity.name;
+    document.getElementById("chat-friend-sub").innerHTML    = statusBadge(entity.status);
+    document.getElementById("chat-friend-badges").innerHTML =
+      scoreBadge(entity.score,"sm") + streakBadge(entity.streak);
+    document.getElementById("ephemeral-strip").classList.add("hidden");
+  }
+
+  const mic = document.getElementById("chat-mic-btn");
+  mic.style.background = `linear-gradient(135deg,${entity.color},#9b5de5)`;
+
+  renderMessages();
+  document.getElementById("chat-view").classList.add("open");
+  setTimeout(() => document.getElementById("chat-input").focus(), 300);
+}
+
+function closeChat() {
+  closeReactionPicker();
+  document.getElementById("chat-view").classList.remove("open");
+  currentFriend = null;
+}
+
+/* ── Rendu messages ── */
+function renderMessages() {
+  const box = document.getElementById("chat-messages");
+  box.innerHTML = "";
+  closeReactionPicker();
+
+  currentMessages.forEach(m => {
+    const row = document.createElement("div");
+    row.className = `msg-row ${m.from}`;
+    row.id = `msg-row-${m.id}`;
+
+    // Couleur bulle
+    let bubbleBg, borderColor;
+    if (m.type==="snap") {
+      bubbleBg    = `linear-gradient(135deg,${currentFriend.color}33,#9b5de533)`;
+      borderColor = `${currentFriend.color}55`;
+    } else if (m.from==="me") {
+      bubbleBg    = `linear-gradient(135deg,${currentFriend.color}99,${currentFriend.color}66)`;
+      borderColor = "transparent";
+    } else {
+      bubbleBg    = "var(--card)";
+      borderColor = "var(--border)";
+    }
+
+    const avatarSlot = m.from==="them" && !currentIsGroup
+      ? avatarHTML(currentFriend.avatar, currentFriend.color, 28, currentFriend.status) : "";
+
+    const groupAvatar = m.from==="them" && currentIsGroup && m.senderEmoji
+      ? `<div style="font-size:24px;flex-shrink:0;">${m.senderEmoji}</div>` : "";
+
+    const senderLabel = m.from==="them" && currentIsGroup && m.sender
+      ? `<div class="msg-sender-label" style="color:${m.senderColor||"#fff"}">${m.sender}</div>` : "";
+
+    const snapLine = m.type==="snap"
+      ? `<div class="msg-seen">👁 ${m.seen?"Vu":"Ouvert"}</div>` : "";
+
+    // Réactions
+    const reactHtml = buildReactionsHTML(m);
+
+    // Barre éphémère
+    let ephBar = "";
+    if (m.ephemeralSec) {
+      const remaining = ephemeralTimers[m.id] !== undefined ? ephemeralTimers[m.id] : m.ephemeralSec;
+      const pct = Math.round((remaining / m.ephemeralSec)*100);
+      ephBar = `<div class="msg-ephemeral-bar" id="eph-bar-${m.id}"
+        style="background:${currentFriend.color};width:${pct}%"></div>`;
+    }
+
+    row.innerHTML = `
+      ${avatarSlot}${groupAvatar}
+      <div class="msg-bubble ${m.from}" id="bubble-${m.id}"
+        style="background:${bubbleBg};border-color:${borderColor}"
+        oncontextmenu="openReactionPicker(event,${m.id},'${m.from}')"
+        ondblclick="openReactionPicker(event,${m.id},'${m.from}')">
+        ${senderLabel}
+        ${m.text}
+        ${snapLine}
+        ${ephBar}
+        ${reactHtml}
+        <div class="msg-time">${m.time}</div>
+      </div>`;
+    box.appendChild(row);
+  });
+
+  box.scrollTop = box.scrollHeight;
+  startEphemeralCountdowns();
+}
+
+function buildReactionsHTML(m) {
+  const reactions = m.reactions || {};
+  if (!Object.keys(reactions).length) return `<div class="msg-reactions" id="reactions-${m.id}"></div>`;
+  const chips = Object.entries(reactions).map(([emoji, users]) => {
+    const mine = users.includes("me");
+    return `<span class="reaction-chip ${mine?"mine":""}" onclick="toggleReaction(${m.id},'${emoji}')">
+      ${emoji} <span class="rc">${users.length}</span>
+    </span>`;
+  }).join("");
+  return `<div class="msg-reactions" id="reactions-${m.id}">${chips}</div>`;
+}
+
+/* ── Réactions ── */
+function openReactionPicker(e, msgId, side) {
+  e.preventDefault();
+  closeReactionPicker();
+  openPickerMsgId = msgId;
+
+  const bubble = document.getElementById(`bubble-${msgId}`);
+  if (!bubble) return;
+
+  const picker = document.createElement("div");
+  picker.className = `reaction-picker ${side==="me"?"me-side":"them-side"}`;
+  picker.id = "reaction-picker-popup";
+
+  REACTIONS.forEach(r => {
+    const btn = document.createElement("button");
+    btn.className = "rp-btn";
+    btn.textContent = r;
+    btn.onclick = (ev) => { ev.stopPropagation(); toggleReaction(msgId, r); closeReactionPicker(); };
+    picker.appendChild(btn);
+  });
+
+  bubble.style.position = "relative";
+  bubble.appendChild(picker);
+
+  setTimeout(() => document.addEventListener("click", closeReactionPicker, {once:true}), 10);
+}
+
+function closeReactionPicker() {
+  const p = document.getElementById("reaction-picker-popup");
+  if (p) p.remove();
+  openPickerMsgId = null;
+}
+
+function toggleReaction(msgId, emoji) {
+  const msg = currentMessages.find(m => m.id===msgId);
+  if (!msg) return;
+  if (!msg.reactions) msg.reactions = {};
+  if (!msg.reactions[emoji]) msg.reactions[emoji] = [];
+
+  const idx = msg.reactions[emoji].indexOf("me");
+  if (idx >= 0) {
+    msg.reactions[emoji].splice(idx, 1);
+    if (!msg.reactions[emoji].length) delete msg.reactions[emoji];
+  } else {
+    msg.reactions[emoji].push("me");
+  }
+
+  // Mise à jour juste des réactions sans re-render complet
+  const reactDiv = document.getElementById(`reactions-${msgId}`);
+  if (reactDiv) {
+    const chips = Object.entries(msg.reactions).map(([em, users]) => {
+      const mine = users.includes("me");
+      return `<span class="reaction-chip ${mine?"mine":""}" onclick="toggleReaction(${msgId},'${em}')">
+        ${em} <span class="rc">${users.length}</span>
+      </span>`;
+    }).join("");
+    reactDiv.innerHTML = chips;
+  }
+}
+
+/* ── Minuterie éphémère ── */
+function startEphemeralCountdowns() {
+  currentMessages.forEach(m => {
+    if (!m.ephemeralSec) return;
+    if (ephemeralTimers[m.id] !== undefined) return; // déjà démarré
+    ephemeralTimers[m.id] = m.ephemeralSec;
+    const tick = setInterval(() => {
+      ephemeralTimers[m.id]--;
+      const bar = document.getElementById(`eph-bar-${m.id}`);
+      if (bar) {
+        const pct = Math.max(0, Math.round((ephemeralTimers[m.id]/m.ephemeralSec)*100));
+        bar.style.width = pct + "%";
+      }
+      if (ephemeralTimers[m.id] <= 0) {
+        clearInterval(tick);
+        // Supprimer le message
+        currentMessages = currentMessages.filter(x => x.id !== m.id);
+        delete ephemeralTimers[m.id];
+        renderMessages();
+      }
+    }, 1000);
+  });
+}
+
+/* ── Envoi message ── */
+function handleChatKey(e) { if (e.key==="Enter") sendMessage(); }
+
+function sendMessage() {
+  const input = document.getElementById("chat-input");
+  const text  = input.value.trim();
+  if (!text || !currentFriend) return;
+
+  const now = new Date().toLocaleTimeString("fr",{hour:"2-digit",minute:"2-digit"});
+  const isGroup = currentIsGroup;
+  const ephSec  = isGroup && currentFriend.ephemeral
+    ? parseInt(currentFriend.ephemeral) : null;
+
+  msgIdCounter++;
+  currentMessages.push({
+    id: msgIdCounter, from:"me", text, time:now,
+    type:"text", reactions:{}, ephemeralSec: ephSec
+  });
+  input.value = "";
+  renderMessages();
+
+  // Réponse simulée
+  setTimeout(() => {
+    msgIdCounter++;
+    const friend = isGroup
+      ? FRIENDS[Math.floor(Math.random()*FRIENDS.length)]
+      : currentFriend;
+    const replies = ["😄👌","Super !","OK ✅","🔥🔥","Haha 😂","On est là !","Trop bien !"];
+    const replyText = replies[Math.floor(Math.random()*replies.length)];
+    const msg = {
+      id:msgIdCounter, from:"them", text:replyText,
+      time:new Date().toLocaleTimeString("fr",{hour:"2-digit",minute:"2-digit"}),
+      type:"text", reactions:{}, ephemeralSec: ephSec
+    };
+    if (isGroup) {
+      msg.sender      = friend.name;
+      msg.senderEmoji = friend.avatar;
+      msg.senderColor = friend.color;
+    }
+    currentMessages.push(msg);
+    renderMessages();
+  }, 1200);
+}
+
+/* ── Picker emoji rapide ── */
+function toggleEmojiPicker() {
+  const emojis = ["😄","😂","🔥","❤️","👍","😎","🙏","✨","💪","🎉"];
+  const input = document.getElementById("chat-input");
+  input.value += emojis[Math.floor(Math.random()*emojis.length)];
+  input.focus();
+}
+
+/* ════════════════════════════════════════════
+   LOCALISATION
+════════════════════════════════════════════ */
+function openLocationModal()  { document.getElementById("location-modal").classList.add("open"); }
+function closeLocationModal(e) {
+  if (e && e.target !== document.getElementById("location-modal")) return;
+  document.getElementById("location-modal").classList.remove("open");
+}
+
+function sendLocation(type) {
+  document.getElementById("location-modal").classList.remove("open");
+  if (!currentFriend) return;
+
+  const labels = {
+    current: { name:"N'Djamena, Tchad", coord:"12.1048° N, 15.0440° E" },
+    live:    { name:"Position en direct 📡", coord:"Mise à jour en temps réel" },
+    place:   { name:"Marché Central, N'Djamena", coord:"12.1126° N, 15.0473° E" },
+  };
+  const loc = labels[type];
+
+  const now = new Date().toLocaleTimeString("fr",{hour:"2-digit",minute:"2-digit"});
+  msgIdCounter++;
+  currentMessages.push({
+    id:msgIdCounter, from:"me", time:now,
+    type:"location", text:"", reactions:{}, ephemeralSec:null,
+    location: loc
+  });
+  renderMessages();
+  pushNotif("📍","Position partagée",loc.name);
+}
+
+/* Override renderMessages pour les bulles location */
+const _origRenderMessages = renderMessages;
+function renderMessages() {
+  const box = document.getElementById("chat-messages");
+  box.innerHTML = "";
+  closeReactionPicker();
+
+  currentMessages.forEach(m => {
+    const row = document.createElement("div");
+    row.className = `msg-row ${m.from}`;
+    row.id = `msg-row-${m.id}`;
+
+    let bubbleBg    = m.from==="me" ? `linear-gradient(135deg,${currentFriend.color}99,${currentFriend.color}66)` : "var(--card)";
+    let borderColor = m.from==="me" ? "transparent" : "var(--border)";
+    if (m.type==="snap") { bubbleBg=`linear-gradient(135deg,${currentFriend.color}33,#9b5de533)`; borderColor=`${currentFriend.color}55`; }
+
+    const avatarSlot = m.from==="them"&&!currentIsGroup ? avatarHTML(currentFriend.avatar,currentFriend.color,28,currentFriend.status) : "";
+    const groupAvatar= m.from==="them"&&currentIsGroup&&m.senderEmoji ? `<div style="font-size:24px;flex-shrink:0;">${m.senderEmoji}</div>` : "";
+    const senderLabel= m.from==="them"&&currentIsGroup&&m.sender ? `<div class="msg-sender-label" style="color:${m.senderColor||"#fff"}">${m.sender}</div>` : "";
+
+    let content = m.text;
+    if (m.type==="snap") content = `📸 Photo envoyée<div class="msg-seen">👁 ${m.seen?"Vu":"Ouvert"}</div>`;
+    if (m.type==="location") {
+      content = `
+        <div class="msg-location">
+          <div class="loc-map">🗺️</div>
+          <div>
+            <div class="loc-name">${m.location.name}</div>
+            <div class="loc-coord">📍 ${m.location.coord}</div>
+          </div>
+        </div>`;
+      bubbleBg    = "transparent";
+      borderColor = "transparent";
+    }
+
+    let ephBar = "";
+    if (m.ephemeralSec) {
+      const rem = ephemeralTimers[m.id]!==undefined ? ephemeralTimers[m.id] : m.ephemeralSec;
+      const pct = Math.round((rem/m.ephemeralSec)*100);
+      ephBar = `<div class="msg-ephemeral-bar" id="eph-bar-${m.id}" style="background:${currentFriend.color};width:${pct}%"></div>`;
+    }
+
+    const reactHtml = buildReactionsHTML(m);
+
+    row.innerHTML = `
+      ${avatarSlot}${groupAvatar}
+      <div class="msg-bubble ${m.from}" id="bubble-${m.id}"
+        style="background:${bubbleBg};border-color:${borderColor}"
+        oncontextmenu="openReactionPicker(event,${m.id},'${m.from}')"
+        ondblclick="openReactionPicker(event,${m.id},'${m.from}')">
+        ${senderLabel}${content}${ephBar}${reactHtml}
+        <div class="msg-time">${m.time}</div>
+      </div>`;
+    box.appendChild(row);
+  });
+
+  box.scrollTop = box.scrollHeight;
+  startEphemeralCountdowns();
+}
+
+/* ════════════════════════════════════════════
+   APPEL
+════════════════════════════════════════════ */
+function startCall(type) {
+  if (!currentFriend) return;
+  const cv = document.getElementById("call-view");
+  cv.style.background = type==="video"
+    ? `radial-gradient(ellipse at 30% 40%,${currentFriend.color}44,#000)`
+    : `radial-gradient(ellipse at 50% 30%,${currentFriend.color}33,#000)`;
+  const avEl = document.getElementById("call-avatar");
+  avEl.textContent = currentIsGroup ? currentFriend.emoji : currentFriend.avatar;
+  avEl.style.background = `radial-gradient(circle at 30% 30%,${currentFriend.color}88,${currentFriend.color}33)`;
+  document.getElementById("call-name").textContent = currentFriend.name;
+  document.getElementById("call-self-preview").style.display = type==="video" ? "flex" : "none";
+  callSeconds=0; updateCallStatus(type);
+  callTimer = setInterval(() => { callSeconds++; updateCallStatus(type); }, 1000);
+  muted=false; speakerOff=false;
+  document.getElementById("btn-mute").textContent    = "🎤";
+  document.getElementById("btn-speaker").textContent = "🔊";
+  cv.classList.add("open");
+}
+
+function updateCallStatus(type) {
+  const m = Math.floor(callSeconds/60).toString().padStart(2,"0");
+  const s = (callSeconds%60).toString().padStart(2,"0");
+  document.getElementById("call-status").textContent =
+    `${type==="video"?"📹 Appel vidéo":"📞 Appel vocal"} • ${m}:${s}`;
+}
+function endCall()       { clearInterval(callTimer); document.getElementById("call-view").classList.remove("open"); }
+function toggleMute()    { muted=!muted;       const b=document.getElementById("btn-mute");    b.textContent=muted?"🔇":"🎤"; b.classList.toggle("active",muted); }
+function toggleSpeaker() { speakerOff=!speakerOff; const b=document.getElementById("btn-speaker"); b.textContent=speakerOff?"🔈":"🔊"; b.classList.toggle("active",speakerOff); }
+
+/* ════════════════════════════════════════════
+   STORY
+════════════════════════════════════════════ */
+function openStory(story) {
+  document.getElementById("story-view").style.background =
+    `radial-gradient(ellipse at 50% 20%,${story.color}55,#000)`;
+  document.getElementById("story-avatar-slot").innerHTML =
+    avatarHTML(story.avatar,story.color,40,"online",true);
+  document.getElementById("story-user-name").textContent  = story.user;
+  document.getElementById("story-time").textContent       = story.time;
+  document.getElementById("story-reply-input").placeholder = `Répondre à ${story.user}…`;
+  const sb = document.getElementById("story-send-btn");
+  sb.style.background = story.color;
+  sb.style.color      = story.color==="#FFFC00" ? "#000" : "#fff";
+  const fill = document.getElementById("story-progress");
+  fill.style.background = story.color; fill.style.width = "0%";
+  storyProgress=0; clearInterval(storyTimer);
+  storyTimer = setInterval(() => {
+    storyProgress+=2; fill.style.width=storyProgress+"%";
+    if (storyProgress>=100) closeStory();
+  }, 60);
+  document.getElementById("story-view").classList.add("open");
+}
+function closeStory() { clearInterval(storyTimer); document.getElementById("story-view").classList.remove("open"); }
+
+/* ════════════════════════════════════════════
+   AJOUTER DES AMIS
+════════════════════════════════════════════ */
+function openAddFriends()  { document.getElementById("add-friends-view").classList.add("open"); }
+function closeAddFriends() { document.getElementById("add-friends-view").classList.remove("open"); }
+
+function renderPending() {
+  const list = document.getElementById("pending-list");
+  PENDING.forEach(f => {
+    const card = document.createElement("div");
+    card.className = "people-card pending-card";
+    card.innerHTML = `
+      <div class="person-emoji">${f.avatar}</div>
+      <div style="flex:1"><div class="person-name">${f.name}</div><div class="person-mutual">${f.mutual} ami(s) en commun</div></div>
+      <button class="btn-accept idle" onclick="toggleAccept(${f.id},this)">Accepter</button>`;
+    list.appendChild(card);
+  });
+}
+
+function renderSuggested() {
+  const list = document.getElementById("suggested-list");
+  SUGGESTED.forEach(f => {
+    const card = document.createElement("div");
+    card.className = "people-card";
+    card.dataset.name = f.name.toLowerCase();
+    card.innerHTML = `
+      <div class="person-emoji">${f.avatar}</div>
+      <div style="flex:1"><div class="person-name">${f.name}</div><div class="person-mutual">${f.mutual} ami(s) en commun</div></div>
+      <button class="btn-add-person idle" onclick="toggleAdd(${f.id},this)">+ Ajouter</button>`;
+    list.appendChild(card);
+  });
+}
+
+function toggleAccept(id,btn) {
+  if (addedPeople.has(`p${id}`)) return;
+  addedPeople.add(`p${id}`); btn.textContent="✓ Ajouté"; btn.classList.replace("idle","done");
+  pushNotif("✅","Ami accepté","Vous êtes maintenant amis !");
+}
+function toggleAdd(id,btn) {
+  if (addedPeople.has(`s${id}`)) return;
+  addedPeople.add(`s${id}`); btn.textContent="✓ Envoyé"; btn.classList.replace("idle","done");
+  pushNotif("👋","Demande envoyée","Ta demande a été envoyée !");
+}
+function filterSuggested() {
+  const q = document.getElementById("friend-search").value.toLowerCase();
+  document.querySelectorAll("#suggested-list .people-card").forEach(c => {
+    c.style.display = c.dataset.name.includes(q) ? "flex" : "none";
+  });
+}
+
+/* ════════════════════════════════════════════
+   QR CODE
+════════════════════════════════════════════ */
+function generateQR() {
+  const grid = document.getElementById("qr-grid");
+  const corners = new Set([0,1,2,3,4,5,6,8,13,14,15,16,17,18,19,20,56,57,58,59,60,62]);
+  for (let i=0;i<64;i++) {
+    const cell = document.createElement("div");
+    cell.className="qr-cell";
+    cell.style.background = (corners.has(i)||Math.random()>.5) ? "#000" : "#fff";
+    grid.appendChild(cell);
+  }
+}
+
+/* ── Init ── */
+switchTab("chat");
+</script>
+</body>
+</html>
